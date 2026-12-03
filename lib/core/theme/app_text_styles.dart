@@ -17,7 +17,7 @@ class AppTextStyles {
   );
 
   static const TextStyle body = TextStyle(
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: FontWeight.normal,
     color: AppColors.textPrimary,
   );
@@ -29,19 +29,19 @@ class AppTextStyles {
   );
 
   static const TextStyle authTitle = TextStyle(
-    fontSize: 20,
+    fontSize: 26,
     fontWeight: FontWeight.w600,
-    color: AppColors.accent,
+    color: Color(0xFFDCB157),
   );
 
   static const TextStyle button = TextStyle(
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: FontWeight.w600,
     color: AppColors.textLight,
   );
 
   static const TextStyle caption = TextStyle(
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: FontWeight.normal,
     color: AppColors.textSecondary,
   );

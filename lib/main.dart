@@ -1,5 +1,8 @@
 
 import 'package:flutter/material.dart';
+import 'package:fyinderflutterapplication/core/bindings/initial_binding.dart';
+import 'package:fyinderflutterapplication/core/routes/app_pages.dart';
+import 'package:fyinderflutterapplication/core/routes/app_routes.dart';
 import 'package:fyinderflutterapplication/core/theme/app_theme.dart';
 import 'package:get/get.dart';
 
@@ -18,11 +21,9 @@ class MyApp extends StatelessWidget {
       title: 'My Application',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: Scaffold(
-        body: Center(
-          child: Text('Welcome to My Application'),
-        ),
-      ),
+      initialBinding: InitialBinding(),
+      initialRoute: AppRoutes.splash,
+      getPages: AppPages.pages,
     );
   }
 }
