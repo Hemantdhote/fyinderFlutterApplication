@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import 'package:fyinderflutterapplication/theme/app_theme.dart';
+import 'package:fyinderflutterapplication/core/theme/app_theme.dart';
 import 'package:get/get.dart';
 
 void main() {
