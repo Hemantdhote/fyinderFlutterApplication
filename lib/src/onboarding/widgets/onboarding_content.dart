@@ -38,7 +38,7 @@ class OnboardingContent extends StatelessWidget {
             style: AppTextStyles.heading.copyWith(
               fontSize: 30,
               fontWeight: FontWeight.w600,
-              color: AppColors.textColor,
+              color: AppColors.textSecondary,
             ),
           ),
           const SizedBox(height: 12),
@@ -48,7 +48,7 @@ class OnboardingContent extends StatelessWidget {
             style: AppTextStyles.subtitle.copyWith(
               fontSize: 16,
               fontWeight: FontWeight.w400,
-              color: AppColors.textColor,
+              color: AppColors.textSecondary,
             ),
           ),
           const SizedBox(height: 6),

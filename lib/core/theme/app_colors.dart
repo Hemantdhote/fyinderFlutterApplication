@@ -15,7 +15,7 @@ class AppColors {
   static const Color textLight = Color(0xFFFFFFFF);
   static const Color textHint = Color(0xFF888888);
 
-  static const Color textColor = Color(0xFF444444);
+  static const Color textColor = Color(0xFF666666);
   static const Color fieldBackground = Color(0xFFEEEEEE);
 
   static const Color border = Color(0xFFE5E7EB);

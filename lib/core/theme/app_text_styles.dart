@@ -23,7 +23,7 @@ class AppTextStyles {
   );
 
   static const TextStyle subtitle = TextStyle(
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: FontWeight.normal,
     color: AppColors.textSecondary,
   );

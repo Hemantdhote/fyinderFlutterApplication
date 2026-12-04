@@ -42,7 +42,7 @@ class OnboardingScreen extends GetView<OnboardingController> {
               child: SafeArea(
                 top: false,
                 child: OnboardingContent(
-                  title: 'Explore Jobs That\nFit You',
+                  title: 'Explore Jobs That Fit You',
                   subtitle:
                       'Fyinders connects you with jobs that match your skills and experience.',
                   illustrationAsset: 'assets/images/onboarding.svg',

@@ -1,4 +1,8 @@
+import 'package:fyinderflutterapplication/src/auth/screens/create_new_password_screen.dart';
+import 'package:fyinderflutterapplication/src/auth/screens/forgot_password_screen.dart';
 import 'package:fyinderflutterapplication/src/auth/screens/signup_screen.dart';
+import 'package:fyinderflutterapplication/src/auth/screens/verify_otp_screen.dart';
+import 'package:fyinderflutterapplication/src/home/screens/home_screen.dart';
 import 'package:get/get.dart';
 
 import '../../src/auth/controller/auth_controller.dart';
@@ -29,6 +33,39 @@ class AppPages {
     GetPage(
       name: AppRoutes.signup,
       page: () => const SignupScreen(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<AuthController>(() => AuthController());
+      }),
+    ),
+
+    GetPage(
+      name: AppRoutes.forgotPassword,
+      page: () => const ForgotPasswordScreen(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<AuthController>(() => AuthController());
+      }),
+    ),
+
+
+    GetPage(
+      name: AppRoutes.verifyOtp,
+      page: () => const VerifyOtpScreen(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<AuthController>(() => AuthController());
+      }),
+    ),
+    GetPage(
+      name: AppRoutes.createNewPassword,
+      page: () => const CreateNewPasswordScreen(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<AuthController>(() => AuthController());
+      }),
+    ),
+
+
+    GetPage(
+      name: AppRoutes.home,
+      page: () => const HomeScreen(),
       binding: BindingsBuilder(() {
         Get.lazyPut<AuthController>(() => AuthController());
       }),

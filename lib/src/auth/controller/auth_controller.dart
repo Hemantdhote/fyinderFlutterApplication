@@ -5,13 +5,34 @@ import '../../../core/routes/app_routes.dart';
 
 class AuthController extends GetxController {
   final GlobalKey<FormState> loginFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> signupFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> forgotPasswordFormKey = GlobalKey<FormState>();
+  final GlobalKey<FormState> createPasswordFormKey = GlobalKey<FormState>();
 
   final TextEditingController emailOrPhoneController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
+  final TextEditingController signupEmailController = TextEditingController();
+  final TextEditingController signupPasswordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
+
+  final TextEditingController forgotEmailController = TextEditingController();
+  final TextEditingController newPasswordController = TextEditingController();
+  final TextEditingController confirmNewPasswordController =
+      TextEditingController();
+
+  String otpCode = '';
+
   void onLogin() {
     if (loginFormKey.currentState?.validate() ?? false) {
-      Get.offAllNamed(AppRoutes.home);
+      Get.toNamed(AppRoutes.home);
+    }
+  }
+
+  void onCreateAccount() {
+    if (signupFormKey.currentState?.validate() ?? false) {
+      Get.toNamed(AppRoutes.verifyOtp);
     }
   }
 
@@ -27,10 +48,40 @@ class AuthController extends GetxController {
 
   void onAppleLogin() {}
 
+  void onSendCode() {
+    if (forgotPasswordFormKey.currentState?.validate() ?? true) {
+      Get.toNamed(AppRoutes.verifyOtp);
+    }
+  }
+
+  void onVerifyOtp() {
+    Get.toNamed(AppRoutes.createNewPassword);
+  }
+
+  void onResendOtp() {
+    Get.snackbar(
+      'Code Sent',
+      'A new 6 digit verification code has been sent.',
+      snackPosition: SnackPosition.BOTTOM,
+    );
+  }
+
+  void onResetPassword() {
+    if (createPasswordFormKey.currentState?.validate() ?? false) {
+      Get.offAllNamed(AppRoutes.login);
+    }
+  }
+
   @override
   void onClose() {
     emailOrPhoneController.dispose();
     passwordController.dispose();
+    signupEmailController.dispose();
+    signupPasswordController.dispose();
+    confirmPasswordController.dispose();
+    forgotEmailController.dispose();
+    newPasswordController.dispose();
+    confirmNewPasswordController.dispose();
     super.onClose();
   }
 }
