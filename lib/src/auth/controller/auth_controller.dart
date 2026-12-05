@@ -3,6 +3,11 @@ import 'package:get/get.dart';
 
 import '../../../core/routes/app_routes.dart';
 
+enum OtpVerificationFlow {
+  createAccount,
+  forgotPassword,
+}
+
 class AuthController extends GetxController {
   final GlobalKey<FormState> loginFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> signupFormKey = GlobalKey<FormState>();
@@ -23,6 +28,7 @@ class AuthController extends GetxController {
       TextEditingController();
 
   String otpCode = '';
+  OtpVerificationFlow otpFlow = OtpVerificationFlow.forgotPassword;
 
   void onLogin() {
     if (loginFormKey.currentState?.validate() ?? false) {
@@ -32,7 +38,12 @@ class AuthController extends GetxController {
 
   void onCreateAccount() {
     if (signupFormKey.currentState?.validate() ?? false) {
-      Get.toNamed(AppRoutes.verifyOtp);
+      otpFlow = OtpVerificationFlow.createAccount;
+      otpCode = '';
+      Get.toNamed(
+        AppRoutes.verifyOtp,
+        arguments: OtpVerificationFlow.createAccount,
+      );
     }
   }
 
@@ -50,12 +61,22 @@ class AuthController extends GetxController {
 
   void onSendCode() {
     if (forgotPasswordFormKey.currentState?.validate() ?? true) {
-      Get.toNamed(AppRoutes.verifyOtp);
+      otpFlow = OtpVerificationFlow.forgotPassword;
+      otpCode = '';
+      Get.toNamed(
+        AppRoutes.verifyOtp,
+        arguments: OtpVerificationFlow.forgotPassword,
+      );
     }
   }
 
-  void onVerifyOtp() {
-    Get.toNamed(AppRoutes.createNewPassword);
+  void onVerifyOtp([OtpVerificationFlow? flow]) {
+    final OtpVerificationFlow activeFlow = flow ?? otpFlow;
+    if (activeFlow == OtpVerificationFlow.createAccount) {
+      Get.offAllNamed(AppRoutes.home);
+    } else {
+      Get.toNamed(AppRoutes.createNewPassword);
+    }
   }
 
   void onResendOtp() {

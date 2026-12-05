@@ -14,54 +14,66 @@ class VerifyOtpScreen extends GetView<AuthController> {
 
   @override
   Widget build(BuildContext context) {
-    final String email = controller.forgotEmailController.text.trim();
-    final String displayEmail =
-        email.isNotEmpty ? email : 'Shivamgawali@gmail.com';
+    final OtpVerificationFlow flow = Get.arguments is OtpVerificationFlow
+        ? Get.arguments as OtpVerificationFlow
+        : controller.otpFlow;
+    final bool isCreateAccount = flow == OtpVerificationFlow.createAccount;
+
+    final String forgotEmail = controller.forgotEmailController.text.trim();
+    final String signupContact = controller.signupEmailController.text.trim();
+
+    final String headerTitle = isCreateAccount? 'OTP Verification' : 'Verify code';
+    final String headingTitle = isCreateAccount? 'OTP Verification' : 'Forgot password';
+    final String subtitleText = isCreateAccount? 'Verify Your Account' : 'Verify code';
+    final String descriptionText = isCreateAccount? (signupContact.contains('@')? "We've sent a 6-digit code to your email": "We've sent a 6-digit code to your phone number") : 'Enter the 6 digit code sent to';
+    final String displayContact = isCreateAccount? (signupContact.isNotEmpty ? signupContact : '+918778945656') : (forgotEmail.isNotEmpty ? forgotEmail : 'Shivamgawali@gmail.com');
 
     void goBack() {
       if (Navigator.of(context).canPop()) {
         Get.back();
       } else {
-        Get.offNamed(AppRoutes.forgotPassword);
+        Get.offNamed(
+          isCreateAccount ? AppRoutes.signup : AppRoutes.forgotPassword,
+        );
       }
     }
 
     return AuthScreenScaffold(
-      title: 'Verify code',
+      title: headerTitle,
       imagePath: 'assets/images/login_icon.svg',
       topSpace: 170,
       onBackTap: goBack,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Forgot password',
+          Text(
+            headingTitle,
             textAlign: TextAlign.center,
             style: AppTextStyles.authTitle,
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Verify code',
+          Text(
+            subtitleText,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
-            'Enter the 6 digit code sent to',
+          Text(
+            descriptionText,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
+              fontSize: isCreateAccount ? 14 : 16,
+              fontWeight: isCreateAccount ? FontWeight.w500 : FontWeight.w600,
               color: AppColors.textColor,
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            displayEmail,
+            displayContact,
             textAlign: TextAlign.center,
             style: AppTextStyles.caption.copyWith(
               fontSize: 16,
@@ -70,13 +82,11 @@ class VerifyOtpScreen extends GetView<AuthController> {
             ),
           ),
           const SizedBox(height: 24),
-          OtpInputRow(
-            onChanged: (code) => controller.otpCode = code,
-          ),
+          OtpInputRow(onChanged: (code) => controller.otpCode = code),
           const SizedBox(height: 28),
           CustomButton(
             text: 'Verify',
-            onPressed: controller.onVerifyOtp,
+            onPressed: () => controller.onVerifyOtp(flow),
           ),
           const SizedBox(height: 24),
           Row(
