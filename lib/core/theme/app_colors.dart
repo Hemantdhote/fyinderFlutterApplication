@@ -27,4 +27,6 @@ class AppColors {
   static const Color warning = Color(0xFFDAB055);
 
   static const Color socialBtnBg = Color(0xFFF9F9F9);
+
+  static const Color secondaryHeading= Color(0xFF111111);
 }

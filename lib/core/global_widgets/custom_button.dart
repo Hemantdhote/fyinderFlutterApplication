@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
-/// A reusable primary/outlined button used across the application.
 class CustomButton extends StatelessWidget {
   const CustomButton({
     super.key,

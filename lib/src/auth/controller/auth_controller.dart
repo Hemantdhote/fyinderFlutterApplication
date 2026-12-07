@@ -73,7 +73,7 @@ class AuthController extends GetxController {
   void onVerifyOtp([OtpVerificationFlow? flow]) {
     final OtpVerificationFlow activeFlow = flow ?? otpFlow;
     if (activeFlow == OtpVerificationFlow.createAccount) {
-      Get.offAllNamed(AppRoutes.home);
+      Get.toNamed(AppRoutes.uploadProfile);
     } else {
       Get.toNamed(AppRoutes.createNewPassword);
     }

@@ -20,6 +20,7 @@ class CustomTextField extends StatefulWidget {
     this.maxLines = 1,
     this.readOnly = false,
     this.enabled = true,
+    this.onTap,
     this.fillColor = const Color(0xFFF6F7F9),
     this.borderRadius = 8,
   });
@@ -38,6 +39,7 @@ class CustomTextField extends StatefulWidget {
   final int maxLines;
   final bool readOnly;
   final bool enabled;
+  final VoidCallback? onTap;
   final Color fillColor;
   final double borderRadius;
 
@@ -106,6 +108,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
       maxLines: widget.isPassword ? 1 : widget.maxLines,
       readOnly: widget.readOnly,
       enabled: widget.enabled,
+      onTap: widget.onTap,
       style: AppTextStyles.body,
       decoration: InputDecoration(
         hintText: widget.hintText,
