@@ -1,13 +1,19 @@
-
 import 'package:flutter/material.dart';
-import 'package:fyinderflutterapplication/core/bindings/initial_binding.dart';
-import 'package:fyinderflutterapplication/core/routes/app_pages.dart';
-import 'package:fyinderflutterapplication/core/routes/app_routes.dart';
-import 'package:fyinderflutterapplication/core/theme/app_theme.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
 
-void main() {
+import 'core/bindings/initial_binding.dart';
+import 'core/routes/app_pages.dart';
+import 'core/routes/app_routes.dart';
+import 'core/theme/app_theme.dart';
+import 'services/storage_service.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: '.env');
+
+  final StorageService storage = await StorageService().init();
+  Get.put<StorageService>(storage, permanent: true);
 
   runApp(const MyApp());
 }
@@ -18,7 +24,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'My Application',
+      title: 'Fyinder',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       initialBinding: InitialBinding(),

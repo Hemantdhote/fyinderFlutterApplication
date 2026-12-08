@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/constants/storage_keys.dart';
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/snackbar_helper.dart';
+import '../../../models/user_model.dart';
+import '../../../services/api_service.dart';
+import '../../../services/auth_service.dart';
+import '../../../services/storage_service.dart';
 
 enum OtpVerificationFlow {
   createAccount,
@@ -9,6 +15,9 @@ enum OtpVerificationFlow {
 }
 
 class AuthController extends GetxController {
+  final AuthService _authService = Get.find<AuthService>();
+  final StorageService _storage = Get.find<StorageService>();
+
   final GlobalKey<FormState> loginFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> signupFormKey = GlobalKey<FormState>();
   final GlobalKey<FormState> forgotPasswordFormKey = GlobalKey<FormState>();
@@ -27,6 +36,9 @@ class AuthController extends GetxController {
   final TextEditingController confirmNewPasswordController =
       TextEditingController();
 
+  final RxBool isLoading = false.obs;
+  final Rxn<UserModel> currentUser = Rxn<UserModel>();
+
   String otpCode = '';
   OtpVerificationFlow otpFlow = OtpVerificationFlow.forgotPassword;
 
@@ -36,14 +48,54 @@ class AuthController extends GetxController {
     }
   }
 
-  void onCreateAccount() {
-    if (signupFormKey.currentState?.validate() ?? false) {
+  Future<void> onCreateAccount() async {
+    if (!(signupFormKey.currentState?.validate() ?? false) || isLoading.value) {
+      return;
+    }
+
+    final String contact = signupEmailController.text.trim();
+    isLoading.value = true;
+
+    try {
+      final Map<String, dynamic> res = await _authService.createUser(
+        emailPhone: contact,
+        password: signupPasswordController.text,
+      );
+
+      final Map<String, dynamic>? data = res['data'] as Map<String, dynamic>?;
+      final Map<String, dynamic>? userJson =
+          data?['newUser'] as Map<String, dynamic>?;
+      if (userJson != null) {
+        final UserModel user = UserModel.fromJson(userJson);
+        currentUser.value = user;
+        await _storage.setInt(StorageKeys.userId, user.id);
+      }
+
       otpFlow = OtpVerificationFlow.createAccount;
       otpCode = '';
-      Get.toNamed(
-        AppRoutes.verifyOtp,
-        arguments: OtpVerificationFlow.createAccount,
+
+      SnackbarHelper.showSuccess(
+        res['message']?.toString() ?? 'Please verify your account.',
       );
+
+      final bool isVerified = data?['isUserVerified'] as bool? ?? false;
+      if (isVerified) {
+        Get.offAllNamed(AppRoutes.uploadProfile);
+      } else {
+        Get.toNamed(
+          AppRoutes.verifyOtp,
+          arguments: <String, dynamic>{
+            'flow': OtpVerificationFlow.createAccount,
+            'contact': contact,
+          },
+        );
+      }
+    } on ApiException catch (e) {
+      SnackbarHelper.showError(e.message);
+    } catch (_) {
+      SnackbarHelper.showError('Unable to create account. Please try again.');
+    } finally {
+      isLoading.value = false;
     }
   }
 

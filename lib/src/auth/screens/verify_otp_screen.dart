@@ -14,13 +14,20 @@ class VerifyOtpScreen extends GetView<AuthController> {
 
   @override
   Widget build(BuildContext context) {
-    final OtpVerificationFlow flow = Get.arguments is OtpVerificationFlow
-        ? Get.arguments as OtpVerificationFlow
-        : controller.otpFlow;
+    final dynamic args = Get.arguments;
+    final OtpVerificationFlow flow = args is OtpVerificationFlow
+        ? args
+        : (args is Map && args['flow'] is OtpVerificationFlow)
+            ? args['flow'] as OtpVerificationFlow
+            : controller.otpFlow;
     final bool isCreateAccount = flow == OtpVerificationFlow.createAccount;
 
+    final String argContact =
+        (args is Map ? args['contact']?.toString() : null) ?? '';
     final String forgotEmail = controller.forgotEmailController.text.trim();
-    final String signupContact = controller.signupEmailController.text.trim();
+    final String signupContact = argContact.isNotEmpty
+        ? argContact
+        : controller.signupEmailController.text.trim();
 
     final String headerTitle = isCreateAccount? 'OTP Verification' : 'Verify code';
     final String headingTitle = isCreateAccount? 'OTP Verification' : 'Forgot password';

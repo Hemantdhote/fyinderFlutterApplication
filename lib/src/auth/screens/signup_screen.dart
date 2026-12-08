@@ -6,6 +6,7 @@ import '../../../core/global_widgets/custom_text_field.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/validators.dart';
 import '../controller/auth_controller.dart';
 import '../widgets/auth_screen_scaffold.dart';
 import '../widgets/social_login_button.dart';
@@ -44,6 +45,7 @@ class SignupScreen extends GetView<AuthController> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               fillColor: AppColors.fieldBackground,
+              validator: Validators.emailOrPhone,
             ),
             const SizedBox(height: 16),
             CustomTextField(
@@ -52,6 +54,7 @@ class SignupScreen extends GetView<AuthController> {
               isPassword: true,
               textInputAction: TextInputAction.next,
               fillColor: AppColors.fieldBackground,
+              validator: Validators.password,
             ),
             const SizedBox(height: 16),
             CustomTextField(
@@ -60,11 +63,19 @@ class SignupScreen extends GetView<AuthController> {
               isPassword: true,
               textInputAction: TextInputAction.done,
               fillColor: AppColors.fieldBackground,
+              validator: (val) => Validators.confirmPassword(
+                val,
+                controller.signupPasswordController.text,
+              ),
+              onFieldSubmitted: (_) => controller.onCreateAccount(),
             ),
             const SizedBox(height: 24),
-            CustomButton(
-              text: 'Sign up',
-              onPressed: controller.onCreateAccount,
+            Obx(
+              () => CustomButton(
+                text: 'Sign up',
+                isLoading: controller.isLoading.value,
+                onPressed: controller.onCreateAccount,
+              ),
             ),
             const SizedBox(height: 22),
             SocialLoginSection(
