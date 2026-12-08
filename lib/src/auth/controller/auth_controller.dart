@@ -40,6 +40,7 @@ class AuthController extends GetxController {
   final Rxn<UserModel> currentUser = Rxn<UserModel>();
 
   String otpCode = '';
+  String verificationContact = '';
   OtpVerificationFlow otpFlow = OtpVerificationFlow.forgotPassword;
 
   void onLogin() {
@@ -73,6 +74,7 @@ class AuthController extends GetxController {
 
       otpFlow = OtpVerificationFlow.createAccount;
       otpCode = '';
+      verificationContact = contact;
 
       SnackbarHelper.showSuccess(
         res['message']?.toString() ?? 'Please verify your account.',
@@ -122,12 +124,67 @@ class AuthController extends GetxController {
     }
   }
 
-  void onVerifyOtp([OtpVerificationFlow? flow]) {
+  Future<void> onVerifyOtp([
+    OtpVerificationFlow? flow,
+    String? contact,
+  ]) async {
     final OtpVerificationFlow activeFlow = flow ?? otpFlow;
-    if (activeFlow == OtpVerificationFlow.createAccount) {
-      Get.toNamed(AppRoutes.uploadProfile);
-    } else {
+    if (activeFlow != OtpVerificationFlow.createAccount) {
       Get.toNamed(AppRoutes.createNewPassword);
+      return;
+    }
+
+    final String code = otpCode.trim();
+    if (code.length < 6) {
+      SnackbarHelper.showError('Please enter the 6-digit verification code.');
+      return;
+    }
+
+    final String emailPhone = (contact ?? verificationContact).trim().isNotEmpty
+        ? (contact ?? verificationContact).trim()
+        : signupEmailController.text.trim();
+    if (emailPhone.isEmpty || isLoading.value) {
+      return;
+    }
+
+    isLoading.value = true;
+    try {
+      final Map<String, dynamic> res = await _authService.verifyOtp(
+        emailPhone: emailPhone,
+        otp: code,
+      );
+
+      final Map<String, dynamic>? data = res['data'] as Map<String, dynamic>?;
+      final Map<String, dynamic>? userJson =
+          data?['user'] as Map<String, dynamic>?;
+
+      final String? accessToken =
+          (data?['accessToken'] ?? userJson?['access_jwt']) as String?;
+      final String? refreshToken =
+          (data?['refreshToken'] ?? userJson?['refresh_jwt']) as String?;
+
+      if (accessToken != null && accessToken.isNotEmpty) {
+        await _storage.setString(StorageKeys.accessToken, accessToken);
+      }
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await _storage.setString(StorageKeys.refreshToken, refreshToken);
+      }
+      if (userJson != null) {
+        final UserModel user = UserModel.fromJson(userJson);
+        currentUser.value = user;
+        await _storage.setInt(StorageKeys.userId, user.id);
+      }
+
+      SnackbarHelper.showSuccess(
+        res['message']?.toString() ?? 'OTP verified successfully',
+      );
+      Get.offAllNamed(AppRoutes.uploadProfile);
+    } on ApiException catch (e) {
+      SnackbarHelper.showError(e.message);
+    } catch (_) {
+      SnackbarHelper.showError('Unable to verify OTP. Please try again.');
+    } finally {
+      isLoading.value = false;
     }
   }
 

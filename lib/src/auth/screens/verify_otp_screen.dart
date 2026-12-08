@@ -91,9 +91,15 @@ class VerifyOtpScreen extends GetView<AuthController> {
           const SizedBox(height: 24),
           OtpInputRow(onChanged: (code) => controller.otpCode = code),
           const SizedBox(height: 28),
-          CustomButton(
-            text: 'Verify',
-            onPressed: () => controller.onVerifyOtp(flow),
+          Obx(
+            () => CustomButton(
+              text: 'Verify',
+              isLoading: controller.isLoading.value,
+              onPressed: () => controller.onVerifyOtp(
+                flow,
+                isCreateAccount ? signupContact : forgotEmail,
+              ),
+            ),
           ),
           const SizedBox(height: 24),
           Row(
