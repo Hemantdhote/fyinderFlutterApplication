@@ -102,26 +102,41 @@ class VerifyOtpScreen extends GetView<AuthController> {
             ),
           ),
           const SizedBox(height: 24),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text(
-                "I don't receive the code! ",
-                style: AppTextStyles.subtitle,
-              ),
-              GestureDetector(
-                onTap: controller.onResendOtp,
-                child: const Text(
-                  'Resend',
-                  style: TextStyle(
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+          Obx(() {
+            final int seconds = controller.resendSeconds.value;
+            final bool enabled =
+                seconds == 0 && !controller.isResending.value;
+
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  "I don't receive the code! ",
+                  style: AppTextStyles.subtitle,
+                ),
+                GestureDetector(
+                  onTap: enabled
+                      ? () => controller.onResendOtp(
+                            flow,
+                            isCreateAccount ? signupContact : forgotEmail,
+                          )
+                      : null,
+                  child: Text(
+                    controller.isResending.value
+                        ? 'Sending...'
+                        : seconds > 0
+                            ? 'Resend (${seconds}s)'
+                            : 'Resend',
+                    style: TextStyle(
+                      color: enabled ? AppColors.accent : AppColors.disabled,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          }),
         ],
       ),
     );

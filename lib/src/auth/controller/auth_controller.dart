@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -37,15 +39,67 @@ class AuthController extends GetxController {
       TextEditingController();
 
   final RxBool isLoading = false.obs;
+  final RxBool isResending = false.obs;
+  final RxInt resendSeconds = 0.obs;
   final Rxn<UserModel> currentUser = Rxn<UserModel>();
 
+  Timer? _resendTimer;
   String otpCode = '';
   String verificationContact = '';
   OtpVerificationFlow otpFlow = OtpVerificationFlow.forgotPassword;
 
-  void onLogin() {
-    if (loginFormKey.currentState?.validate() ?? false) {
-      Get.toNamed(AppRoutes.home);
+  void startResendTimer() {
+    _resendTimer?.cancel();
+    resendSeconds.value = 30;
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (resendSeconds.value <= 1) {
+        resendSeconds.value = 0;
+        timer.cancel();
+      } else {
+        resendSeconds.value--;
+      }
+    });
+  }
+
+  Future<void> onLogin() async {
+    if (!(loginFormKey.currentState?.validate() ?? false) || isLoading.value) {
+      return;
+    }
+
+    final String contact = emailOrPhoneController.text.trim();
+    isLoading.value = true;
+
+    try {
+      final Map<String, dynamic> res = await _authService.loginUser(
+        emailPhone: contact,
+        password: passwordController.text,
+      );
+
+      final Map<String, dynamic>? data = res['data'] as Map<String, dynamic>?;
+      final Map<String, dynamic>? userJson =
+          data?['userData'] as Map<String, dynamic>?;
+      final UserModel? user = await _saveUser(userJson);
+
+      final bool isVerified = data?['isUserVerified'] as bool? ??
+          ((user?.isEmailVerified ?? false) ||(user?.isNumberVerified ?? false));
+
+      if (!isVerified) {
+        await _openVerifyOtp(contact, sendOtp: true);
+        SnackbarHelper.showSuccess('Please verify your account.');
+        return;
+      }
+
+      await _saveTokens(data, userJson);
+      SnackbarHelper.showSuccess(
+        res['message']?.toString() ?? 'User logged in successfully',
+      );
+      _goToNextStep(user?.signupStep ?? 1);
+    } on ApiException catch (e) {
+      SnackbarHelper.showError(e.message);
+    } catch (_) {
+      SnackbarHelper.showError('Unable to log in. Please try again.');
+    } finally {
+      isLoading.value = false;
     }
   }
 
@@ -66,15 +120,7 @@ class AuthController extends GetxController {
       final Map<String, dynamic>? data = res['data'] as Map<String, dynamic>?;
       final Map<String, dynamic>? userJson =
           data?['newUser'] as Map<String, dynamic>?;
-      if (userJson != null) {
-        final UserModel user = UserModel.fromJson(userJson);
-        currentUser.value = user;
-        await _storage.setInt(StorageKeys.userId, user.id);
-      }
-
-      otpFlow = OtpVerificationFlow.createAccount;
-      otpCode = '';
-      verificationContact = contact;
+      final UserModel? user = await _saveUser(userJson);
 
       SnackbarHelper.showSuccess(
         res['message']?.toString() ?? 'Please verify your account.',
@@ -82,15 +128,10 @@ class AuthController extends GetxController {
 
       final bool isVerified = data?['isUserVerified'] as bool? ?? false;
       if (isVerified) {
-        Get.offAllNamed(AppRoutes.uploadProfile);
+        await _saveTokens(data, userJson);
+        _goToNextStep(user?.signupStep ?? 1);
       } else {
-        Get.toNamed(
-          AppRoutes.verifyOtp,
-          arguments: <String, dynamic>{
-            'flow': OtpVerificationFlow.createAccount,
-            'contact': contact,
-          },
-        );
+        await _openVerifyOtp(contact);
       }
     } on ApiException catch (e) {
       SnackbarHelper.showError(e.message);
@@ -117,6 +158,7 @@ class AuthController extends GetxController {
     if (forgotPasswordFormKey.currentState?.validate() ?? true) {
       otpFlow = OtpVerificationFlow.forgotPassword;
       otpCode = '';
+      startResendTimer();
       Get.toNamed(
         AppRoutes.verifyOtp,
         arguments: OtpVerificationFlow.forgotPassword,
@@ -140,9 +182,7 @@ class AuthController extends GetxController {
       return;
     }
 
-    final String emailPhone = (contact ?? verificationContact).trim().isNotEmpty
-        ? (contact ?? verificationContact).trim()
-        : signupEmailController.text.trim();
+    final String emailPhone = _resolveOtpContact(activeFlow, contact);
     if (emailPhone.isEmpty || isLoading.value) {
       return;
     }
@@ -158,27 +198,13 @@ class AuthController extends GetxController {
       final Map<String, dynamic>? userJson =
           data?['user'] as Map<String, dynamic>?;
 
-      final String? accessToken =
-          (data?['accessToken'] ?? userJson?['access_jwt']) as String?;
-      final String? refreshToken =
-          (data?['refreshToken'] ?? userJson?['refresh_jwt']) as String?;
-
-      if (accessToken != null && accessToken.isNotEmpty) {
-        await _storage.setString(StorageKeys.accessToken, accessToken);
-      }
-      if (refreshToken != null && refreshToken.isNotEmpty) {
-        await _storage.setString(StorageKeys.refreshToken, refreshToken);
-      }
-      if (userJson != null) {
-        final UserModel user = UserModel.fromJson(userJson);
-        currentUser.value = user;
-        await _storage.setInt(StorageKeys.userId, user.id);
-      }
+      await _saveTokens(data, userJson);
+      final UserModel? user = await _saveUser(userJson);
 
       SnackbarHelper.showSuccess(
         res['message']?.toString() ?? 'OTP verified successfully',
       );
-      Get.offAllNamed(AppRoutes.uploadProfile);
+      _goToNextStep(user?.signupStep ?? 1);
     } on ApiException catch (e) {
       SnackbarHelper.showError(e.message);
     } catch (_) {
@@ -188,12 +214,118 @@ class AuthController extends GetxController {
     }
   }
 
-  void onResendOtp() {
-    Get.snackbar(
-      'Code Sent',
-      'A new 6 digit verification code has been sent.',
-      snackPosition: SnackPosition.BOTTOM,
+  Future<UserModel?> _saveUser(Map<String, dynamic>? userJson) async {
+    if (userJson == null) return null;
+    final UserModel user = UserModel.fromJson(userJson);
+    currentUser.value = user;
+    await _storage.setInt(StorageKeys.userId, user.id);
+    return user;
+  }
+
+  Future<void> _saveTokens(
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? userJson,
+  ) async {
+    final String? accessToken =
+        (data?['accessToken'] ?? userJson?['access_jwt']) as String?;
+    final String? refreshToken =
+        (data?['refreshToken'] ?? userJson?['refresh_jwt']) as String?;
+
+    if (accessToken != null && accessToken.isNotEmpty) {
+      await _storage.setString(StorageKeys.accessToken, accessToken);
+    }
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      await _storage.setString(StorageKeys.refreshToken, refreshToken);
+    }
+  }
+
+  Future<void> _openVerifyOtp(String contact, {bool sendOtp = false}) async {
+    otpFlow = OtpVerificationFlow.createAccount;
+    otpCode = '';
+    verificationContact = contact;
+
+    if (sendOtp) {
+      try {
+        await _authService.resendOtp(emailPhone: contact);
+      } catch (_) {}
+    }
+
+    startResendTimer();
+    Get.toNamed(
+      AppRoutes.verifyOtp,
+      arguments: <String, dynamic>{
+        'flow': OtpVerificationFlow.createAccount,
+        'contact': contact,
+      },
     );
+  }
+
+  void _goToNextStep(int signupStep) {
+    if (signupStep <= 1) {
+      Get.offAllNamed(AppRoutes.uploadProfile);
+    } else if (signupStep == 2) {
+      Get.offAllNamed(AppRoutes.uploadResume);
+    } else if (signupStep == 3) {
+      Get.offAllNamed(AppRoutes.profile);
+    } else if (signupStep == 4) {
+      Get.offAllNamed(AppRoutes.chooseVideo);
+    } else {
+      Get.offAllNamed(AppRoutes.home);
+    }
+  }
+
+  String _resolveOtpContact(OtpVerificationFlow activeFlow, String? contact) {
+    final String direct = (contact ?? '').trim();
+    if (direct.isNotEmpty) {
+      return direct;
+    }
+    final String stored = verificationContact.trim();
+    if (stored.isNotEmpty) {
+      return stored;
+    }
+    return activeFlow == OtpVerificationFlow.createAccount
+        ? signupEmailController.text.trim()
+        : forgotEmailController.text.trim();
+  }
+
+  Future<void> onResendOtp([
+    OtpVerificationFlow? flow,
+    String? contact,
+  ]) async {
+    if (resendSeconds.value > 0 || isResending.value || isLoading.value) {
+      return;
+    }
+
+    final String emailPhone = _resolveOtpContact(flow ?? otpFlow, contact);
+    if (emailPhone.isEmpty) {
+      SnackbarHelper.showError('Email or phone number is missing.');
+      return;
+    }
+
+    isResending.value = true;
+    try {
+      final Map<String, dynamic> res = await _authService.resendOtp(
+        emailPhone: emailPhone,
+      );
+      final Map<String, dynamic>? userJson =
+          (res['data'] as Map<String, dynamic>?)?['user']
+              as Map<String, dynamic>?;
+      final int? userId = (userJson?['id'] as num?)?.toInt();
+      if (userId != null && userId > 0) {
+        await _storage.setInt(StorageKeys.userId, userId);
+      }
+
+      SnackbarHelper.showSuccess(
+        res['message']?.toString() ?? 'A new OTP has been sent.',
+      );
+      startResendTimer();
+    } on ApiException catch (e) {
+      SnackbarHelper.showError(e.message);
+    } catch (_) {
+      SnackbarHelper.showError('Unable to resend OTP. Please try again.');
+    } finally {
+      isResending.value = false;
+    }
   }
 
   void onResetPassword() {
@@ -204,6 +336,7 @@ class AuthController extends GetxController {
 
   @override
   void onClose() {
+    _resendTimer?.cancel();
     emailOrPhoneController.dispose();
     passwordController.dispose();
     signupEmailController.dispose();

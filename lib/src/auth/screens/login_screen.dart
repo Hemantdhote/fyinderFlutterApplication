@@ -6,6 +6,7 @@ import '../../../core/global_widgets/custom_text_field.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/validators.dart';
 import '../controller/auth_controller.dart';
 import '../widgets/auth_screen_scaffold.dart';
 import '../widgets/social_login_button.dart';
@@ -42,6 +43,7 @@ class LoginScreen extends GetView<AuthController> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               fillColor: AppColors.fieldBackground,
+              validator: Validators.emailOrPhone,
             ),
             const SizedBox(height: 16),
             CustomTextField(
@@ -50,6 +52,7 @@ class LoginScreen extends GetView<AuthController> {
               isPassword: true,
               textInputAction: TextInputAction.done,
               fillColor: AppColors.fieldBackground,
+              validator: Validators.password,
               onFieldSubmitted: (_) => controller.onLogin(),
             ),
             const SizedBox(height: 8),
@@ -70,9 +73,12 @@ class LoginScreen extends GetView<AuthController> {
               ),
             ),
             const SizedBox(height: 20),
-            CustomButton(
-              text: 'Log in',
-              onPressed: controller.onLogin,
+            Obx(
+              () => CustomButton(
+                text: 'Log in',
+                isLoading: controller.isLoading.value,
+                onPressed: controller.onLogin,
+              ),
             ),
             const SizedBox(height: 24),
             SocialLoginSection(
