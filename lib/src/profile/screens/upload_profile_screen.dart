@@ -71,10 +71,18 @@ class UploadProfileScreen extends GetView<ProfileController> {
                 keyboardType: TextInputType.name,
                 textInputAction: TextInputAction.done,
                 fillColor: AppColors.fieldBackground,
+                validator: (value) {
+                  if ((value ?? '').trim().isEmpty) {
+                    return 'Please enter full name';
+                  }
+                  return null;
+                },
+                onFieldSubmitted: (_) => controller.onNextFromUploadProfile(),
               ),
               const SizedBox(height: 32),
               CustomButton(
                 text: 'Next',
+                isLoading: controller.isLoading.value,
                 onPressed: controller.onNextFromUploadProfile,
               ),
             ],

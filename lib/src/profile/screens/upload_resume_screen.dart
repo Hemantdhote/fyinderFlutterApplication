@@ -60,6 +60,7 @@ class UploadResumeScreen extends GetView<ProfileController> {
             const SizedBox(height: 44),
             CustomButton(
               text: 'Next',
+              isLoading: controller.isLoading.value,
               onPressed: controller.onNextFromUploadResume,
             ),
           ],

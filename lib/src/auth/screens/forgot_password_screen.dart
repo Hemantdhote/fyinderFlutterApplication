@@ -6,6 +6,7 @@ import '../../../core/global_widgets/custom_text_field.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/utils/validators.dart';
 import '../controller/auth_controller.dart';
 import '../widgets/auth_screen_scaffold.dart';
 
@@ -49,12 +50,16 @@ class ForgotPasswordScreen extends GetView<AuthController> {
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               fillColor: AppColors.fieldBackground,
+              validator: Validators.emailOrPhone,
               onFieldSubmitted: (_) => controller.onSendCode(),
             ),
             const SizedBox(height: 24),
-            CustomButton(
-              text: 'Send code',
-              onPressed: controller.onSendCode,
+            Obx(
+              () => CustomButton(
+                text: 'Send code',
+                isLoading: controller.isLoading.value,
+                onPressed: controller.onSendCode,
+              ),
             ),
           ],
         ),

@@ -5,8 +5,12 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/snackbar_helper.dart';
+import '../../../services/api_service.dart';
+import '../../../services/profile_service.dart';
 
 class ProfileController extends GetxController {
+  final ProfileService _profileService = Get.find<ProfileService>();
   static const int maxResumeSizeBytes = 5 * 1024 * 1024;
   static const List<String> qualificationOptions = [
     'High School',
@@ -42,6 +46,7 @@ class ProfileController extends GetxController {
 
   final ImagePicker _imagePicker = ImagePicker();
 
+  final RxBool isLoading = false.obs;
   final Rxn<XFile> selectedProfileImage = Rxn<XFile>();
   final RxString selectedImageSizeText = ''.obs;
 
@@ -94,23 +99,37 @@ class ProfileController extends GetxController {
     selectedImageSizeText.value = '';
   }
 
-  void onNextFromUploadProfile() {
+  Future<void> onNextFromUploadProfile() async {
     final bool isFormValid =
         uploadProfileFormKey.currentState?.validate() ?? false;
-    if (!isFormValid) {
+    if (!isFormValid || isLoading.value) {
       return;
     }
 
-    if (selectedProfileImage.value == null) {
-      Get.snackbar(
-        'Profile Photo Required',
-        'Please upload a profile picture to continue.',
-        snackPosition: SnackPosition.BOTTOM,
+    final XFile? image = selectedProfileImage.value;
+    if (image == null) {
+      SnackbarHelper.showError('Please upload a profile picture to continue.');
+      return;
+    }
+
+    isLoading.value = true;
+    try {
+      final Map<String, dynamic> res = await _profileService.onboardUserProfile(
+        fullName: fullNameController.text.trim(),
+        imagePath: image.path,
       );
-      return;
-    }
 
-    Get.toNamed(AppRoutes.uploadResume);
+      SnackbarHelper.showSuccess(
+        res['message']?.toString() ?? 'Profile updated successfully',
+      );
+      Get.toNamed(AppRoutes.uploadResume);
+    } on ApiException catch (e) {
+      SnackbarHelper.showError(e.message);
+    } catch (_) {
+      SnackbarHelper.showError('Unable to update profile. Please try again.');
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<void> pickResumeFile() async {
@@ -159,17 +178,40 @@ class ProfileController extends GetxController {
     selectedResumeSizeText.value = '';
   }
 
-  void onNextFromUploadResume() {
-    if (selectedResumeFile.value == null) {
-      Get.snackbar(
-        'Resume Required',
-        'Please upload your resume to continue.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+  Future<void> onNextFromUploadResume() async {
+    if (isLoading.value) {
       return;
     }
 
-    Get.toNamed(AppRoutes.profile);
+    final PlatformFile? resume = selectedResumeFile.value;
+    if (resume == null) {
+      SnackbarHelper.showError('Please upload your resume to continue.');
+      return;
+    }
+
+    final String? resumePath = resume.path;
+    if (resumePath == null || resumePath.isEmpty) {
+      SnackbarHelper.showError('Selected resume file path is unavailable.');
+      return;
+    }
+
+    isLoading.value = true;
+    try {
+      final Map<String, dynamic> res = await _profileService.addResume(
+        resumePath: resumePath,
+      );
+
+      SnackbarHelper.showSuccess(
+        res['message']?.toString() ?? 'Resume uploaded successfully',
+      );
+      Get.toNamed(AppRoutes.profile);
+    } on ApiException catch (e) {
+      SnackbarHelper.showError(e.message);
+    } catch (_) {
+      SnackbarHelper.showError('Unable to upload resume. Please try again.');
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void addSkill() {

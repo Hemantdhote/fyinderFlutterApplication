@@ -4,6 +4,7 @@ import '../../../core/routes/app_routes.dart';
 
 class OnboardingController extends GetxController {
   void onGetStarted() {
-    Get.offAllNamed(AppRoutes.login);
+    // Get.offAllNamed(AppRoutes.login);
+    Get.offAllNamed(AppRoutes.home);
   }
 }

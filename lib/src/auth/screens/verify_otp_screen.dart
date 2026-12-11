@@ -24,7 +24,9 @@ class VerifyOtpScreen extends GetView<AuthController> {
 
     final String argContact =
         (args is Map ? args['contact']?.toString() : null) ?? '';
-    final String forgotEmail = controller.forgotEmailController.text.trim();
+    final String forgotEmail = argContact.isNotEmpty
+        ? argContact
+        : controller.forgotEmailController.text.trim();
     final String signupContact = argContact.isNotEmpty
         ? argContact
         : controller.signupEmailController.text.trim();

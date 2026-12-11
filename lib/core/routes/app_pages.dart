@@ -13,7 +13,6 @@ import 'package:fyinderflutterapplication/src/video_resume/screens/preview_video
 import 'package:fyinderflutterapplication/src/video_resume/screens/record_video_screen.dart';
 import 'package:get/get.dart';
 
-import '../../src/auth/controller/auth_controller.dart';
 import '../../src/auth/screens/login_screen.dart';
 import '../../src/onboarding/controller/onboarding_controller.dart';
 import '../../src/onboarding/screens/onboarding_screen.dart';
@@ -33,41 +32,26 @@ class AppPages {
     GetPage(
       name: AppRoutes.login,
       page: () => const LoginScreen(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AuthController>(() => AuthController());
-      }),
     ),
 
     GetPage(
       name: AppRoutes.signup,
       page: () => const SignupScreen(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AuthController>(() => AuthController());
-      }),
     ),
 
     GetPage(
       name: AppRoutes.forgotPassword,
       page: () => const ForgotPasswordScreen(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AuthController>(() => AuthController());
-      }),
     ),
 
 
     GetPage(
       name: AppRoutes.verifyOtp,
       page: () => const VerifyOtpScreen(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AuthController>(() => AuthController());
-      }),
     ),
     GetPage(
       name: AppRoutes.createNewPassword,
       page: () => const CreateNewPasswordScreen(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AuthController>(() => AuthController());
-      }),
     ),
     GetPage(
       name: AppRoutes.uploadProfile,
@@ -126,9 +110,6 @@ class AppPages {
     GetPage(
       name: AppRoutes.home,
       page: () => const HomeScreen(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AuthController>(() => AuthController());
-      }),
     ),
   ];
 }

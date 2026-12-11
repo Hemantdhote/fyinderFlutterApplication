@@ -41,12 +41,65 @@ class AuthService {
     );
   }
 
+  Future<Map<String, dynamic>> forgotPassword({
+    required String emailPhone,
+  }) {
+    return _api.request(
+      ApiConstants.forgotPassword,
+      method: 'POST',
+      data: <String, dynamic>{
+        'email_phone': emailPhone,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> verifyOtp({
     required String emailPhone,
     required String otp,
   }) {
-    return _api.request(
+    return _verifyOtpRequest(
       ApiConstants.verifyOtp,
+      emailPhone: emailPhone,
+      otp: otp,
+    );
+  }
+
+  Future<Map<String, dynamic>> forgotVerifyOtp({
+    required String emailPhone,
+    required String otp,
+  }) {
+    return _verifyOtpRequest(
+      ApiConstants.forgotVerifyOtp,
+      emailPhone: emailPhone,
+      otp: otp,
+    );
+  }
+
+  Future<Map<String, dynamic>> createNewPassword({
+    required String resetToken,
+    required String emailPhone,
+    required String newPassword,
+    required String confirmPassword,
+  }) {
+    return _api.request(
+      ApiConstants.createNewPassword,
+      method: 'POST',
+      data: <String, dynamic>{
+        'reset_token': resetToken,
+        'email_phone': emailPhone,
+        'new_password': newPassword,
+        'confirm_password': confirmPassword,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> _verifyOtpRequest(
+    String endpoint, {
+    required String emailPhone,
+    required String otp,
+  }) {
+    return _api.request(
+      endpoint,
       method: 'POST',
       data: <String, dynamic>{
         'email_phone': emailPhone,
@@ -63,6 +116,18 @@ class AuthService {
       method: 'POST',
       data: <String, dynamic>{
         'email_phone': emailPhone,
+      },
+    );
+  }
+
+  Future<Map<String, dynamic>> refreshToken({
+    required String refreshToken,
+  }) {
+    return _api.request(
+      ApiConstants.refreshToken,
+      method: 'POST',
+      data: <String, dynamic>{
+        'refresh_token': refreshToken,
       },
     );
   }

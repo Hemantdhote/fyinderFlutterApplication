@@ -46,6 +46,7 @@ class AuthController extends GetxController {
   Timer? _resendTimer;
   String otpCode = '';
   String verificationContact = '';
+  String resetPasswordToken = '';
   OtpVerificationFlow otpFlow = OtpVerificationFlow.forgotPassword;
 
   void startResendTimer() {
@@ -154,15 +155,48 @@ class AuthController extends GetxController {
 
   void onAppleLogin() {}
 
-  void onSendCode() {
-    if (forgotPasswordFormKey.currentState?.validate() ?? true) {
+  Future<void> onSendCode() async {
+    if (!(forgotPasswordFormKey.currentState?.validate() ?? false) ||
+        isLoading.value) {
+      return;
+    }
+
+    final String contact = forgotEmailController.text.trim();
+    isLoading.value = true;
+
+    try {
+      final Map<String, dynamic> res = await _authService.forgotPassword(
+        emailPhone: contact,
+      );
+
+      final Map<String, dynamic>? data = res['data'] as Map<String, dynamic>?;
+      final String email = data?['email']?.toString().trim() ?? '';
+      final String targetContact = email.isNotEmpty ? email : contact;
+
       otpFlow = OtpVerificationFlow.forgotPassword;
       otpCode = '';
+      resetPasswordToken = '';
+      verificationContact = targetContact;
       startResendTimer();
+
+      SnackbarHelper.showSuccess(
+        res['message']?.toString() ??
+            'Please check your email for OTP verification',
+      );
+
       Get.toNamed(
         AppRoutes.verifyOtp,
-        arguments: OtpVerificationFlow.forgotPassword,
+        arguments: <String, dynamic>{
+          'flow': OtpVerificationFlow.forgotPassword,
+          'contact': targetContact,
+        },
       );
+    } on ApiException catch (e) {
+      SnackbarHelper.showError(e.message);
+    } catch (_) {
+      SnackbarHelper.showError('Unable to send OTP. Please try again.');
+    } finally {
+      isLoading.value = false;
     }
   }
 
@@ -171,11 +205,6 @@ class AuthController extends GetxController {
     String? contact,
   ]) async {
     final OtpVerificationFlow activeFlow = flow ?? otpFlow;
-    if (activeFlow != OtpVerificationFlow.createAccount) {
-      Get.toNamed(AppRoutes.createNewPassword);
-      return;
-    }
-
     final String code = otpCode.trim();
     if (code.length < 6) {
       SnackbarHelper.showError('Please enter the 6-digit verification code.');
@@ -189,21 +218,42 @@ class AuthController extends GetxController {
 
     isLoading.value = true;
     try {
-      final Map<String, dynamic> res = await _authService.verifyOtp(
-        emailPhone: emailPhone,
-        otp: code,
-      );
+      final bool isForgotPassword =
+          activeFlow == OtpVerificationFlow.forgotPassword;
+      final Map<String, dynamic> res = isForgotPassword
+          ? await _authService.forgotVerifyOtp(
+              emailPhone: emailPhone,
+              otp: code,
+            )
+          : await _authService.verifyOtp(
+              emailPhone: emailPhone,
+              otp: code,
+            );
 
       final Map<String, dynamic>? data = res['data'] as Map<String, dynamic>?;
       final Map<String, dynamic>? userJson =
           data?['user'] as Map<String, dynamic>?;
 
-      await _saveTokens(data, userJson);
-      final UserModel? user = await _saveUser(userJson);
-
       SnackbarHelper.showSuccess(
         res['message']?.toString() ?? 'OTP verified successfully',
       );
+
+      if (isForgotPassword) {
+        resetPasswordToken =
+            (data?['token'] ?? data?['reset_token'])?.toString().trim() ?? '';
+        await _saveUser(userJson);
+        Get.toNamed(
+          AppRoutes.createNewPassword,
+          arguments: <String, dynamic>{
+            'token': resetPasswordToken,
+            'contact': emailPhone,
+          },
+        );
+        return;
+      }
+
+      await _saveTokens(data, userJson);
+      final UserModel? user = await _saveUser(userJson);
       _goToNextStep(user?.signupStep ?? 1);
     } on ApiException catch (e) {
       SnackbarHelper.showError(e.message);
@@ -328,9 +378,55 @@ class AuthController extends GetxController {
     }
   }
 
-  void onResetPassword() {
-    if (createPasswordFormKey.currentState?.validate() ?? false) {
+  Future<void> onResetPassword([String? token, String? contact]) async {
+    if (!(createPasswordFormKey.currentState?.validate() ?? false) ||
+        isLoading.value) {
+      return;
+    }
+
+    final String directToken = (token ?? '').trim();
+    final String resetToken =
+        directToken.isNotEmpty ? directToken : resetPasswordToken.trim();
+    final String emailPhone =
+        _resolveOtpContact(OtpVerificationFlow.forgotPassword, contact);
+
+    if (resetToken.isEmpty) {
+      SnackbarHelper.showError(
+        'Reset session expired. Please verify your OTP again.',
+      );
+      return;
+    }
+    if (emailPhone.isEmpty) {
+      SnackbarHelper.showError('Email or phone number is missing.');
+      return;
+    }
+
+    isLoading.value = true;
+    try {
+      final Map<String, dynamic> res = await _authService.createNewPassword(
+        resetToken: resetToken,
+        emailPhone: emailPhone,
+        newPassword: newPasswordController.text,
+        confirmPassword: confirmNewPasswordController.text,
+      );
+
+      resetPasswordToken = '';
+      otpCode = '';
+      passwordController.clear();
+      newPasswordController.clear();
+      confirmNewPasswordController.clear();
+
+      SnackbarHelper.showSuccess(
+        res['message']?.toString() ??
+            'Password reset successfully! Please login with new password',
+      );
       Get.offAllNamed(AppRoutes.login);
+    } on ApiException catch (e) {
+      SnackbarHelper.showError(e.message);
+    } catch (_) {
+      SnackbarHelper.showError('Unable to reset password. Please try again.');
+    } finally {
+      isLoading.value = false;
     }
   }
 
